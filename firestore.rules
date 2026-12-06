@@ -1,0 +1,192 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following StudyBuddy v1 data structures
+// (see docs/architecture.md § 8):
+//
+// Collection: users
+// Document ID: {uid} (must match authenticated request.auth.uid)
+// Fields:
+//   - displayName: string (required, 2..40 chars)
+//   - email: string (required, immutable, valid email, 3..254 chars)
+//   - createdAt: timestamp (required, immutable, server timestamp on create)
+//
+// Collection: users/{uid}/subjects
+// Document ID: {subjectId}
+// Fields:
+//   - name: string (required, 1..40 chars)
+//   - colorValue: int (required, 32-bit ARGB int)
+//   - createdAt: timestamp (required, immutable, server timestamp on create)
+//
+// Collection: users/{uid}/subjects/{subjectId}/notes
+// Document ID: {noteId}
+// Fields:
+//   - title: string (required, 1..80 chars)
+//   - content: string (required, 0..20000 chars)
+//   - summary: string? (optional/nullable, 1..10000 chars when set)
+//   - summaryUpdatedAt: timestamp? (optional/nullable, server timestamp when summary updated)
+//   - createdAt: timestamp (required, immutable, server timestamp on create)
+//   - updatedAt: timestamp (required, server timestamp on create and content/title updates)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    function isValidOptionalNullableString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+        request.resource.data[field] == null ||
+        (request.resource.data[field] is string &&
+         request.resource.data[field].size() >= minLen &&
+         request.resource.data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNullableTimestamp(field) {
+      return !(field in request.resource.data) ||
+        request.resource.data[field] == null ||
+        request.resource.data[field] is timestamp;
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 3 &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidColorValue(val) {
+      return val is int && val >= -2147483648 && val <= 4294967295;
+    }
+
+    // ===============================================================
+    // Domain Validators (called in both create and update)
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasRequiredFields(['displayName', 'email', 'createdAt']) &&
+        hasOnlyAllowedFields(['displayName', 'email', 'createdAt']) &&
+        validStringLength('displayName', 2, 40) &&
+        isValidEmail(data.email) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSubject(data) {
+      return hasRequiredFields(['name', 'colorValue', 'createdAt']) &&
+        hasOnlyAllowedFields(['name', 'colorValue', 'createdAt']) &&
+        validStringLength('name', 1, 40) &&
+        isValidColorValue(data.colorValue) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNote(data) {
+      return hasRequiredFields(['title', 'content', 'createdAt', 'updatedAt']) &&
+        hasOnlyAllowedFields([
+          'title',
+          'content',
+          'summary',
+          'summaryUpdatedAt',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        validStringLength('title', 1, 80) &&
+        validStringLength('content', 0, 20000) &&
+        isValidOptionalNullableString('summary', 1, 10000) &&
+        isValidOptionalNullableTimestamp('summaryUpdatedAt') &&
+        (('summary' in data && data.summary != null) ==
+         ('summaryUpdatedAt' in data && data.summaryUpdatedAt != null)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNoteUpdateTimestamps() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let contentEdited = !changed.hasAny(['title', 'content', 'updatedAt']) ||
+        request.resource.data.updatedAt == request.time;
+      let summaryEdited = !changed.hasAny(['summary', 'summaryUpdatedAt']) ||
+        (request.resource.data.summary is string &&
+         request.resource.data.summaryUpdatedAt == request.time);
+      return contentEdited && summaryEdited;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // User profile (private to owner; contains PII such as email)
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) &&
+        isValidUser(request.resource.data) &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid) &&
+        isValidUser(request.resource.data) &&
+        areImmutableFieldsUnchanged(['email', 'createdAt']);
+      allow delete: if isOwner(uid);
+
+      // Subjects owned by the user
+      match /subjects/{subjectId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+          isValidSubject(request.resource.data) &&
+          request.resource.data.createdAt == request.time;
+        allow update: if isOwner(uid) &&
+          isValidSubject(request.resource.data) &&
+          areImmutableFieldsUnchanged(['createdAt']);
+        allow delete: if isOwner(uid);
+
+        // Notes inside a subject owned by the user
+        match /notes/{noteId} {
+          allow read: if isOwner(uid);
+          allow create: if isOwner(uid) &&
+            isValidNote(request.resource.data) &&
+            request.resource.data.createdAt == request.time &&
+            request.resource.data.updatedAt == request.time &&
+            (!('summary' in request.resource.data) || request.resource.data.summary == null);
+          allow update: if isOwner(uid) &&
+            isValidNote(request.resource.data) &&
+            areImmutableFieldsUnchanged(['createdAt']) &&
+            isValidNoteUpdateTimestamps();
+          allow delete: if isOwner(uid);
+        }
+      }
+    }
+
+    // Default deny for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

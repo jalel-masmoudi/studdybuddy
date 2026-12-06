@@ -1,0 +1,129 @@
+================================================================================
+PART 1: INSTRUCTION TO THE AI
+================================================================================
+
+Read our project specifications file in `docs/SPECIFICATIONS.md` for StudyBuddy AI. Based strictly on the architecture, user personas, screen flows, and visual design tokens detailed in the specifications, generate a complete, high-fidelity Google Stitch prompt to design our mobile application.
+
+Constraints to strictly respect:
+1. Target platform: Mobile device type (modern smartphone viewport: 390x844 px).
+2. Exactly five cohesive screens tracing 1:1 back to our specifications document:
+   - Screen 1: Home Dashboard (`studybuddy_home`)
+   - Screen 2: AI Study Tutor & Problem Solver (`studybuddy_ai_tutor`)
+   - Screen 3: Interactive Flashcards & Spaced Repetition (`studybuddy_flashcards`)
+   - Screen 4: Pomodoro Focus Timer & Productivity Analytics (`studybuddy_focus_timer`)
+   - Screen 5: Collaborative Peer Study Rooms (`studybuddy_study_rooms`)
+3. One unified design system across all screens: "Material 3 Academic Clarity" using Deep Academic Indigo (#3b5bf5) as primary, Vibrant Focus Emerald (#10b981) as secondary accent, Slate neutrals (#f8fafc surface, #ffffff container, #0f172a typography), Inter/Plus Jakarta Sans typography, and clean 12px/24px rounded borders.
+4. Do not invent any screens or features outside the specifications.
+
+
+================================================================================
+PART 2: THE STITCH PROMPT PRODUCED BY THE AI
+================================================================================
+
+Create a cohesive 5-screen mobile application UI design system in Google Stitch for "StudyBuddy AI", an intelligent study companion for university and high school students.
+
+### GLOBAL DESIGN SYSTEM SPECIFICATIONS
+- Device Target: Mobile smartphone viewport (390 x 844 px), edge-to-edge layout with top status bar (time, battery, wifi) and bottom navigation dock.
+- Design System Name: Material 3 Academic Clarity
+- Color Tokens:
+  - Surface Background: #f8fafc (Subtle cool grey/slate)
+  - Surface Container / Card Base: #ffffff
+  - Surface Container High: #f1f5f9
+  - Primary Brand: #3b5bf5 (Deep Academic Indigo)
+  - Primary Container: #e0e7ff (Soft Indigo Tint)
+  - On-Primary: #ffffff
+  - Secondary Accent: #10b981 (Vibrant Focus Emerald)
+  - Secondary Container: #d1fae5 (Soft Mint Tint)
+  - Tertiary Accent: #f59e0b (Amber Momentum)
+  - Outline & Borders: #e2e8f0 (Crisp subtle dividing lines)
+  - Text Primary: #0f172a (Deep Slate 900)
+  - Text Secondary: #64748b (Muted Slate 500)
+  - Error: #ef4444 (Coral Alert)
+- Typography: Clean neo-grotesque sans-serif (Inter / Plus Jakarta Sans)
+  - Display/Headline: 26px Bold, -0.02em tracking
+  - Section Titles: 18px SemiBold
+  - Body Text: 14px Regular, 20px line-height
+  - Microcopy/Badges: 11px Bold Uppercase, 0.05em tracking
+- Radii: 12px for content cards, 24px for pill chips and button groups, 9999px for circular timers and badges.
+- Persistent Navigation: Fixed bottom tab bar (48px height, 16px bottom padding) with 5 tabs: Home (active), AI Tutor, Flashcards, Focus Timer, Profile.
+
+---
+
+### SCREEN 1: HOME DASHBOARD (studybuddy_home)
+- Header: Top bar with user profile avatar, greeting "Hello, Jalel! 👋", active streak pill badge "🔥 7-Day Streak" in amber container, and a notification bell icon with an unread dot.
+- Daily Target Metric Card: White container card with subtle elevation. Displays "Today's Study Target: 2.5 / 3.0 hrs (83%)" with a dual-color progress bar in emerald (#10b981).
+- Up Next Urgent Task: Banner card with an indigo accent border highlighting "Calculus III: Multivariable Integration - Problem Set Due Tomorrow, 10:00 AM".
+- Quick Action Grid (2x2):
+  1. "Ask AI Tutor" (Indigo background #3b5bf5, spark icon, white text)
+  2. "Review Flashcards" (Emerald background #10b981, card stack icon, white text)
+  3. "Start Focus Timer" (Amber background #f59e0b, timer icon, white text)
+  4. "Join Study Room" (Blue-slate background #0284c7, group icon, white text)
+- Spaced Repetition Due Today Section: Section header with "Decks Due for Review (24 Cards)". Horizontal carousel card showing "Data Structures & Algorithms - Trees & Graphs" with "14 cards due" badge and a quick "Start Review" button.
+- Bottom Navigation Bar with Home icon active.
+
+---
+
+### SCREEN 2: AI STUDY TUTOR & PROBLEM SOLVER (studybuddy_ai_tutor)
+- Header: App bar with back button, dropdown subject selector pill "Computer Architecture & Systems", model badge "Gemini 1.5 Pro" with blue AI spark, and menu icon.
+- Context Action Chips: Horizontally scrollable filter pills: "Explain Step-by-Step", "Summarize Lecture", "Generate Practice Quiz", "Check Proof Logic".
+- Chat Thread:
+  - User Query Bubble (Right-aligned, #3b5bf5 indigo background, white text): "Can you break down Amdahl's Law and calculate speedup if 40% of the program is parallelized across 4 cores?" with an attached photo preview chip "diagram_hw2.jpg".
+  - AI Tutor Response Card (Left-aligned, #ffffff background with #e2e8f0 border):
+    - Intro text: "Here is the step-by-step breakdown using Amdahl's Law:"
+    - Mathematical formula card with KaTeX styling: S_latency(s) = 1 / ((1 - p) + (p / s))
+    - Computed result highlighted in a soft emerald pill: "Calculated Speedup: 1.43x theoretical maximum."
+    - Code / Calculation block with monospaced font.
+    - Interactive follow-up button: "📝 Test My Understanding with a Quick Quiz".
+- Bottom Multimodal Input Dock: Elevated bar with camera attachment button, text field with placeholder "Ask anything or attach problem photo...", microphone voice note button, and send button in indigo.
+
+---
+
+### SCREEN 3: INTERACTIVE FLASHCARDS & SPACED REPETITION (studybuddy_flashcards)
+- Header: Deck title "Data Structures & Algorithms", progress text "Card 14 of 42", mastery indicator pill "68% Mastered", and star bookmark icon.
+- Top Action Bar: Segmented tab switcher between "Review Mode (SM-2)" and "Speed Quiz (Timed)".
+- Centerpiece 3D Flashcard:
+  - Elegant large card container (350px width, 420px height) with rounded corners (16px) and subtle ambient shadow.
+  - Category Badge: "Binary Search Trees • AVL Balancing" in indigo tag.
+  - Front Face Content: Question header: "What is the primary condition required to maintain balance in an AVL tree after an insertion?"
+  - Subtext: "Consider the balance factor (BF) allowable thresholds."
+  - Interaction indicator: Small animated flip icon with label "Tap anywhere to flip card".
+- SM-2 Response Grade Buttons (Bottom Bar):
+  - "Again (<1m)" (Red #ef4444 soft background, red border)
+  - "Hard (12h)" (Amber #f59e0b soft background, amber border)
+  - "Good (1d)" (Teal #0d9488 soft background, teal border)
+  - "Easy (4d)" (Emerald #10b981 primary background, white text)
+
+---
+
+### SCREEN 4: POMODORO FOCUS TIMER & ANALYTICS (studybuddy_focus_timer)
+- Header: Title "Focus Studio", streak counter "🔥 Session 3 today", settings gear.
+- Interval Mode Selector: Segmented pill tabs with "Focus (25m)" active, "Short Break (5m)", and "Long Break (15m)".
+- Central Radial Timer:
+  - 250px circular countdown timer with a smooth indigo-to-emerald gradient circular stroke.
+  - Digital time readout: "24:45" in large 52px bold font.
+  - Cycle tracker beneath numbers: "● ● ○ ○ Cycle 2 of 4".
+- Task Tagging Selector: Pill card displaying active task: "Distributed Systems - Lab 3 Implementation ▾" with edit pencil.
+- Ambient Soundscape Widget: Sound selector pill with headphone icon: "🎧 Lo-Fi Campus Rain (Playing)" with volume slider and pause icon.
+- Main Action Controls:
+  - Big circular Play/Pause button (64px, #3b5bf5 indigo, white pause icon).
+  - Secondary Reset button and Skip Interval button.
+- Daily Focus Summary Bar: "Today: 2h 45m focused • 5 sessions • 92% goal reached".
+
+---
+
+### SCREEN 5: COLLABORATIVE PEER STUDY ROOMS (studybuddy_study_rooms)
+- Header: Title "Study Rooms", live presence pill "🟢 42 Students Focusing Now", and "Host Room +" primary action button.
+- Topic Filter Chips: "All Rooms", "Computer Science", "Calculus & Algebra", "Medical Sciences", "Silent Study".
+- Active Virtual Hall Cards (List view):
+  1. Room Card 1 (Featured, Emerald border):
+     - Title: "Silent Sprint: Algorithmic Complexity & LeetCode"
+     - Tags: "CS • Strict Silence • Synced Pomodoro"
+     - Timer Sync Pill: "⏳ 18:20 left in Focus cycle"
+     - Active Members: 4 stacked avatar circles ("Jalel M.", "Sarah T.", "Karim B.", "+5 others")
+     - "Join Room" button (Solid indigo #3b5bf5).
+  2. Room Card 2:
+     - Title: "Calculus III Problem Set Collaborative Review"
+     - Tags: "Math • Voice Discussion • Screen Sharing"
+     - Status: "3 / 6 seats filled"
+     - "Join Room" button (Outline style).
+- Bottom Quick Scratchpad Drawer Preview: "Room Notes & Shared Cheatsheet (3 updates)".

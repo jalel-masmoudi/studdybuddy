@@ -1,0 +1,1 @@
+I chose Path A (configuring the official MCP servers directly in mcp_config.json) because it provides direct, lightweight access to the official Dart/Flutter analyzer tooling and the official Firebase CLI capabilities without overhead, automatic rule overrides, or bundling conflicts with my project-level skills.
