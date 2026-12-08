@@ -52,6 +52,7 @@ class _NoteEditorViewState extends State<_NoteEditorView> {
   String _initialTitle = '';
   String _initialContent = '';
   String? _hydratedNoteId;
+  bool _isHydrating = false;
   bool _isDirty = false;
   bool _didNavigateOut = false;
 
@@ -60,6 +61,7 @@ class _NoteEditorViewState extends State<_NoteEditorView> {
     super.initState();
     _titleController.addListener(_updateDirtyFlag);
     _contentController.addListener(_updateDirtyFlag);
+    _hydrateFromState(context.read<NoteEditorCubit>().state);
   }
 
   @override
@@ -70,6 +72,9 @@ class _NoteEditorViewState extends State<_NoteEditorView> {
   }
 
   void _updateDirtyFlag() {
+    if (_isHydrating) {
+      return;
+    }
     final dirty =
         _titleController.text != _initialTitle ||
         _contentController.text != _initialContent;
@@ -83,12 +88,22 @@ class _NoteEditorViewState extends State<_NoteEditorView> {
     if (note == null || _hydratedNoteId == note.id) {
       return;
     }
+    _isHydrating = true;
     _hydratedNoteId = note.id;
     _initialTitle = note.title;
     _initialContent = note.content;
     _titleController.text = note.title;
     _contentController.text = note.content;
     _isDirty = false;
+    _isHydrating = false;
+  }
+
+  void _leaveEditor() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRoutes.subjectNotes(widget.subjectId));
+    }
   }
 
   void _handleStateChanged(BuildContext context, NoteEditorState state) {
@@ -110,11 +125,11 @@ class _NoteEditorViewState extends State<_NoteEditorView> {
             content: Text(state.errorMessage ?? 'This note was deleted'),
           ),
         );
-      context.pop();
+      _leaveEditor();
     } else if (state.status == NoteEditorStatus.saved ||
         state.status == NoteEditorStatus.deleted) {
       _didNavigateOut = true;
-      context.pop();
+      _leaveEditor();
     }
   }
 
@@ -129,7 +144,7 @@ class _NoteEditorViewState extends State<_NoteEditorView> {
     );
     if (discard && mounted) {
       setState(() => _isDirty = false);
-      Navigator.of(context).pop();
+      _leaveEditor();
     }
   }
 

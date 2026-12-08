@@ -70,6 +70,9 @@ class SubjectsCubit extends Cubit<SubjectsState> {
 
   /// Returns how many notes exist under [subjectId], or `null` if lookup fails.
   Future<int?> countNotes(String subjectId) async {
+    if (state.actionErrorMessage != null) {
+      emit(state.copyWith());
+    }
     try {
       return await _countSubjectNotes(subjectId);
     } on Failure catch (failure) {

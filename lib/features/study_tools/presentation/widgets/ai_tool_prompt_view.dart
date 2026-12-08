@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/ai/ai_config.dart';
+import 'short_note_hint_banner.dart';
 
 /// Idle tab view displaying an AI tool prompt and short-note length guard.
 class AiToolPromptView extends StatelessWidget {
@@ -61,21 +61,7 @@ class AiToolPromptView extends StatelessWidget {
               ),
               if (isNoteTooShort) ...[
                 const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: colors.tertiaryContainer,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    'Write at least ${AiConfig.minNoteLength} characters to use AI tools',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onTertiaryContainer,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
+                const ShortNoteHintBanner(),
               ],
               const SizedBox(height: 20),
               FilledButton.icon(

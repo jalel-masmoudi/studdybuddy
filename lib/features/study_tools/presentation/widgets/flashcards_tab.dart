@@ -129,27 +129,49 @@ class _FlashcardsDeckViewState extends State<_FlashcardsDeckView> {
             ),
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: current > 0 ? () => _animateTo(current - 1) : null,
-                  child: const Text('Previous'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                  onPressed: current + 1 < cards.length
-                      ? () => _animateTo(current + 1)
-                      : null,
-                  child: const Text('Next'),
-                ),
-              ),
-            ],
+          _DeckControls(
+            current: current,
+            total: cards.length,
+            onPrevious: () => _animateTo(current - 1),
+            onNext: () => _animateTo(current + 1),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DeckControls extends StatelessWidget {
+  const _DeckControls({
+    required this.current,
+    required this.total,
+    required this.onPrevious,
+    required this.onNext,
+  });
+
+  final int current;
+  final int total;
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton(
+            onPressed: current > 0 ? onPrevious : null,
+            child: const Text('Previous'),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: FilledButton(
+            onPressed: current + 1 < total ? onNext : null,
+            child: const Text('Next'),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -131,19 +131,28 @@ class _RegisterFormState extends State<_RegisterForm> {
             },
           ),
           const SizedBox(height: 12),
-          Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              const Text('Already have an account?'),
-              TextButton(
-                onPressed: () => context.go(AppRoutes.login),
-                child: const Text('Sign in'),
-              ),
-            ],
-          ),
+          const _SignInPromptRow(),
         ],
       ),
+    );
+  }
+}
+
+class _SignInPromptRow extends StatelessWidget {
+  const _SignInPromptRow();
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        const Text('Already have an account?'),
+        TextButton(
+          onPressed: () => context.go(AppRoutes.login),
+          child: const Text('Sign in'),
+        ),
+      ],
     );
   }
 }

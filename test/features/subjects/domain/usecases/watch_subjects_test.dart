@@ -18,18 +18,18 @@ void main() {
 
   const subjects = [Subject(id: 's1', name: 'Algebra', colorValue: 0xFF3B5BF5)];
 
-  test('emits subjects list from repository', () {
+  test('emits subjects list from repository', () async {
     when(() => repository.watchSubjects())
         .thenAnswer((_) => Stream.value(subjects));
 
-    expectLater(useCase(), emits(subjects));
+    await expectLater(useCase(), emits(subjects));
   });
 
-  test('emits error when repository stream fails', () {
+  test('emits error when repository stream fails', () async {
     when(() => repository.watchSubjects()).thenAnswer(
       (_) => Stream.error(const NetworkFailure('No connection. Try again.')),
     );
 
-    expectLater(useCase(), emitsError(isA<NetworkFailure>()));
+    await expectLater(useCase(), emitsError(isA<NetworkFailure>()));
   });
 }

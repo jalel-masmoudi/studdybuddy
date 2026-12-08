@@ -8,6 +8,7 @@ import '../../../notes/domain/entities/note.dart';
 import '../cubit/summary_cubit.dart';
 import '../cubit/summary_state.dart';
 import 'ai_tool_prompt_view.dart';
+import 'short_note_hint_banner.dart';
 
 /// Summary tab displaying saved bullets, staleness banner, and regenerate CTA.
 class SummaryTab extends StatelessWidget {
@@ -92,6 +93,10 @@ class _SummaryContent extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
+          if (isNoteTooShort) ...[
+            const ShortNoteHintBanner(),
+            const SizedBox(height: 12),
+          ],
           OutlinedButton.icon(
             onPressed: isNoteTooShort
                 ? null

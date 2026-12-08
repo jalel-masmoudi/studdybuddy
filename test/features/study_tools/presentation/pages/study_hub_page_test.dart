@@ -198,4 +198,85 @@ void main() {
       expect(find.text('Front 1'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'Quiz and Flashcards tabs render AI error states and retry controls',
+    (tester) async {
+      final note = Note(
+        id: 'n1',
+        subjectId: 's1',
+        title: 'OSI Model',
+        content: 'A' * 220,
+      );
+      when(
+        () => hubCubit.state,
+      ).thenReturn(StudyHubState(status: StudyHubStatus.success, note: note));
+      when(() => summaryCubit.state).thenReturn(SummaryState(note: note));
+      when(() => quizCubit.state).thenReturn(
+        const QuizState(
+          status: QuizStatus.failure,
+          errorMessage: "AI couldn't generate this. Try again.",
+        ),
+      );
+      when(() => flashcardsCubit.state).thenReturn(
+        const FlashcardsState(
+          status: FlashcardsStatus.failure,
+          errorMessage: "AI couldn't generate this. Try again.",
+        ),
+      );
+
+      await tester.pumpWidget(buildSubject());
+
+      await tester.tap(find.text('Quiz'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text("AI couldn't generate this. Try again."),
+        findsOneWidget,
+      );
+      expect(find.text('Retry'), findsOneWidget);
+
+      await tester.tap(find.text('Flashcards'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text("AI couldn't generate this. Try again."),
+        findsOneWidget,
+      );
+      expect(find.text('Retry'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Summary tab shows short-note hint and disables Regenerate when shortened',
+    (tester) async {
+      const shortenedNote = Note(
+        id: 'n1',
+        subjectId: 's1',
+        title: 'Shortened Note',
+        content: 'Short body',
+        summary: '- Saved bullet',
+      );
+      when(() => hubCubit.state).thenReturn(
+        const StudyHubState(
+          status: StudyHubStatus.success,
+          note: shortenedNote,
+        ),
+      );
+      when(() => summaryCubit.state).thenReturn(
+        const SummaryState(status: SummaryStatus.success, note: shortenedNote),
+      );
+      when(() => quizCubit.state).thenReturn(const QuizState());
+      when(() => flashcardsCubit.state).thenReturn(const FlashcardsState());
+
+      await tester.pumpWidget(buildSubject());
+
+      expect(
+        find.text('Write at least 200 characters to use AI tools'),
+        findsOneWidget,
+      );
+      final regenerateBtn = tester.widget<OutlinedButton>(
+        find.byType(OutlinedButton),
+      );
+      expect(regenerateBtn.onPressed, isNull);
+    },
+  );
 }

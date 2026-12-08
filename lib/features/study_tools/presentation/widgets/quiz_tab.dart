@@ -67,20 +67,11 @@ class _QuizQuestionView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '${state.currentIndex + 1} / $total',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Text('Score: ${state.score}'),
-            ],
+          _QuizProgressHeader(
+            currentIndex: state.currentIndex,
+            total: total,
+            score: state.score,
           ),
-          const SizedBox(height: 8),
-          LinearProgressIndicator(value: (state.currentIndex + 1) / total),
           const SizedBox(height: 16),
           Card(
             child: Padding(
@@ -273,6 +264,42 @@ class _QuizScoreView extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _QuizProgressHeader extends StatelessWidget {
+  const _QuizProgressHeader({
+    required this.currentIndex,
+    required this.total,
+    required this.score,
+  });
+
+  final int currentIndex;
+  final int total;
+  final int score;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '${currentIndex + 1} / $total',
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text('Score: $score'),
+          ],
+        ),
+        const SizedBox(height: 8),
+        LinearProgressIndicator(value: (currentIndex + 1) / total),
+      ],
     );
   }
 }

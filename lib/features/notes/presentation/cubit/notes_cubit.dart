@@ -38,6 +38,26 @@ class NotesCubit extends Cubit<NotesState> {
     Subject? subject;
     try {
       subject = await _getSubject(subjectId);
+    } on NotFoundFailure catch (failure) {
+      if (!isClosed) {
+        emit(
+          NotesState(
+            status: NotesStatus.failure,
+            errorMessage: failure.message,
+          ),
+        );
+      }
+      return;
+    } on AuthFailure catch (failure) {
+      if (!isClosed) {
+        emit(
+          NotesState(
+            status: NotesStatus.failure,
+            errorMessage: failure.message,
+          ),
+        );
+      }
+      return;
     } on Failure {
       subject = null;
     }
@@ -78,6 +98,9 @@ class NotesCubit extends Cubit<NotesState> {
 
   /// Renames the current subject and updates the local header immediately.
   Future<bool> renameSubject(String subjectId, String name) async {
+    if (state.actionErrorMessage != null) {
+      emit(state.copyWith());
+    }
     try {
       await _renameSubject(subjectId: subjectId, name: name);
       if (isClosed) {
@@ -107,6 +130,9 @@ class NotesCubit extends Cubit<NotesState> {
 
   /// Deletes the current subject and all its notes.
   Future<void> deleteSubject(String subjectId) async {
+    if (state.actionErrorMessage != null) {
+      emit(state.copyWith());
+    }
     try {
       await _deleteSubject(subjectId);
       if (isClosed) {

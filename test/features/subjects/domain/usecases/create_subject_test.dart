@@ -50,4 +50,14 @@ void main() {
       );
     },
   );
+
+  test('propagates Failure when repository fails', () async {
+    when(() => repository.createSubject(name: 'Networks', colorValue: color))
+        .thenThrow(const NetworkFailure('No connection. Try again.'));
+
+    await expectLater(
+      () => useCase(name: 'Networks', colorValue: color),
+      throwsA(isA<NetworkFailure>()),
+    );
+  });
 }

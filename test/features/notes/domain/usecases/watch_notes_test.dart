@@ -25,18 +25,18 @@ void main() {
     ),
   ];
 
-  test('emits notes stream from repository', () {
+  test('emits notes stream from repository', () async {
     when(() => repository.watchNotes('s1'))
         .thenAnswer((_) => Stream.value(notes));
 
-    expectLater(useCase('s1'), emits(notes));
+    await expectLater(useCase('s1'), emits(notes));
   });
 
-  test('emits error when repository stream fails', () {
+  test('emits error when repository stream fails', () async {
     when(() => repository.watchNotes('s1')).thenAnswer(
       (_) => Stream.error(const NetworkFailure('No connection. Try again.')),
     );
 
-    expectLater(useCase('s1'), emitsError(isA<NetworkFailure>()));
+    await expectLater(useCase('s1'), emitsError(isA<NetworkFailure>()));
   });
 }

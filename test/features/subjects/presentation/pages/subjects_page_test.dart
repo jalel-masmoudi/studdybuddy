@@ -78,5 +78,13 @@ void main() {
     await tester.pumpWidget(buildSubject());
 
     expect(find.text('Networks'), findsOneWidget);
+    final accentFinder = find.byWidgetPredicate((widget) {
+      if (widget is Container && widget.decoration is BoxDecoration) {
+        final decoration = widget.decoration! as BoxDecoration;
+        return decoration.color == const Color(0xFF3B5BF5);
+      }
+      return false;
+    });
+    expect(accentFinder, findsOneWidget);
   });
 }

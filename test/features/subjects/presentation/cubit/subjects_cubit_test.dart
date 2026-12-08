@@ -138,4 +138,117 @@ void main() {
       ),
     ],
   );
+
+  blocTest<SubjectsCubit, SubjectsState>(
+    'deleteSubject emits mutating states and clears mutating on success',
+    build: () {
+      when(() => deleteSubject('s1')).thenAnswer((_) async {});
+      return buildCubit();
+    },
+    seed: () => const SubjectsState(
+      status: SubjectsStatus.success,
+      subjects: [subject],
+    ),
+    act: (cubit) => cubit.deleteSubject('s1'),
+    expect: () => const [
+      SubjectsState(
+        status: SubjectsStatus.success,
+        subjects: [subject],
+        isMutating: true,
+      ),
+      SubjectsState(
+        status: SubjectsStatus.success,
+        subjects: [subject],
+        isMutating: false,
+      ),
+    ],
+  );
+
+  blocTest<SubjectsCubit, SubjectsState>(
+    'renameSubject emits mutating states and clears mutating on success',
+    build: () {
+      when(() => renameSubject(subjectId: 's1', name: 'Linear Algebra'))
+          .thenAnswer((_) async {});
+      return buildCubit();
+    },
+    seed: () => const SubjectsState(
+      status: SubjectsStatus.success,
+      subjects: [subject],
+    ),
+    act: (cubit) =>
+        cubit.renameSubject(subjectId: 's1', name: 'Linear Algebra'),
+    expect: () => const [
+      SubjectsState(
+        status: SubjectsStatus.success,
+        subjects: [subject],
+        isMutating: true,
+      ),
+      SubjectsState(
+        status: SubjectsStatus.success,
+        subjects: [subject],
+        isMutating: false,
+      ),
+    ],
+  );
+
+  blocTest<SubjectsCubit, SubjectsState>(
+    'renameSubject emits actionErrorMessage on failure',
+    build: () {
+      when(() => renameSubject(subjectId: 's1', name: ''))
+          .thenThrow(const ValidationFailure('Subject name is required'));
+      return buildCubit();
+    },
+    seed: () => const SubjectsState(
+      status: SubjectsStatus.success,
+      subjects: [subject],
+    ),
+    act: (cubit) => cubit.renameSubject(subjectId: 's1', name: ''),
+    expect: () => const [
+      SubjectsState(
+        status: SubjectsStatus.success,
+        subjects: [subject],
+        isMutating: true,
+      ),
+      SubjectsState(
+        status: SubjectsStatus.success,
+        subjects: [subject],
+        isMutating: false,
+        actionErrorMessage: 'Subject name is required',
+      ),
+    ],
+  );
+
+  test('countNotes returns note count on success', () async {
+    when(() => countSubjectNotes('s1')).thenAnswer((_) async => 4);
+    final cubit = buildCubit();
+
+    final count = await cubit.countNotes('s1');
+
+    expect(count, 4);
+    await cubit.close();
+  });
+
+  blocTest<SubjectsCubit, SubjectsState>(
+    'countNotes clears stale error and emits actionErrorMessage on failure',
+    build: () {
+      when(() => countSubjectNotes('s1'))
+          .thenThrow(const NetworkFailure('No connection. Try again.'));
+      return buildCubit();
+    },
+    seed: () => const SubjectsState(
+      status: SubjectsStatus.success,
+      actionErrorMessage: 'No connection. Try again.',
+    ),
+    act: (cubit) async {
+      final result = await cubit.countNotes('s1');
+      expect(result, isNull);
+    },
+    expect: () => const [
+      SubjectsState(status: SubjectsStatus.success, actionErrorMessage: null),
+      SubjectsState(
+        status: SubjectsStatus.success,
+        actionErrorMessage: 'No connection. Try again.',
+      ),
+    ],
+  );
 }

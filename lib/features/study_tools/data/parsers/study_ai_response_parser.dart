@@ -9,10 +9,12 @@ import '../../domain/entities/quiz_question.dart';
 abstract final class StudyAiResponseParser {
   static const String _invalidMessage = "AI couldn't generate this. Try again.";
 
+  static const int maxSummaryLength = 10000;
+
   /// Validates and trims a generated summary response.
   static String parseSummary(String? rawText) {
     final trimmed = rawText?.trim() ?? '';
-    if (trimmed.isEmpty) {
+    if (trimmed.isEmpty || trimmed.length > maxSummaryLength) {
       throw const AiFailure(_invalidMessage);
     }
     return trimmed;

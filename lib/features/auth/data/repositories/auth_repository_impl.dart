@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -12,18 +14,42 @@ class AuthRepositoryImpl implements AuthRepository {
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
+  final StreamController<AppUser?> _registrationEvents =
+      StreamController<AppUser?>.broadcast();
+  bool _isRegistering = false;
 
   CollectionReference<Map<String, Object?>> get _users =>
       _firestore.collection('users');
 
   @override
-  Stream<AppUser?> authStateChanges() => _auth.authStateChanges().map(
-    (user) =>
+  Stream<AppUser?> authStateChanges() async* {
+    final merged = StreamController<AppUser?>();
+    final authSub = _auth.authStateChanges().listen((user) {
+      if (_isRegistering) {
+        return;
+      }
+      merged.add(
         user == null ? null : AppUserModel.fromFirebaseUser(user).toEntity(),
-  );
+      );
+    }, onError: merged.addError);
+    final regSub = _registrationEvents.stream.listen(
+      merged.add,
+      onError: merged.addError,
+    );
+    try {
+      yield* merged.stream;
+    } finally {
+      await authSub.cancel();
+      await regSub.cancel();
+      await merged.close();
+    }
+  }
 
   @override
   AppUser? get currentUser {
+    if (_isRegistering) {
+      return null;
+    }
     final user = _auth.currentUser;
     if (user == null) {
       return null;
@@ -78,42 +104,57 @@ class AuthRepositoryImpl implements AuthRepository {
     required String email,
     required String password,
   }) async {
-    final UserCredential credential;
+    _isRegistering = true;
     try {
-      credential = await _auth.createUserWithEmailAndPassword(
+      final UserCredential credential;
+      try {
+        credential = await _auth.createUserWithEmailAndPassword(
+          email: email,
+          password: password,
+        );
+      } on FirebaseAuthException catch (e) {
+        throw _mapAuthException(e, isSignIn: false);
+      } on FirebaseException catch (e) {
+        throw _mapFirestoreException(e);
+      }
+
+      final user = credential.user;
+      if (user == null) {
+        throw const AuthFailure('Could not create your account. Try again.');
+      }
+
+      final model = AppUserModel(
+        id: user.uid,
         email: email,
-        password: password,
+        displayName: displayName,
       );
-    } on FirebaseAuthException catch (e) {
-      throw _mapAuthException(e, isSignIn: false);
-    } on FirebaseException catch (e) {
-      throw _mapFirestoreException(e);
-    }
 
-    final user = credential.user;
-    if (user == null) {
-      throw const AuthFailure('Could not create your account. Try again.');
-    }
+      try {
+        await _writeUserProfileWithRetry(user.uid, model);
+        await user.updateDisplayName(displayName);
+      } on Failure {
+        await _safeSignOut();
+        rethrow;
+      } on FirebaseAuthException catch (e) {
+        await _safeSignOut();
+        throw _mapAuthException(e, isSignIn: false);
+      } on FirebaseException catch (e) {
+        await _safeSignOut();
+        throw _mapFirestoreException(e);
+      }
 
-    final model = AppUserModel(
-      id: user.uid,
-      email: email,
-      displayName: displayName,
-    );
-
-    try {
-      await _writeUserProfileWithRetry(user.uid, model);
-      await user.updateDisplayName(displayName);
-      return model.toEntity();
-    } on Failure {
-      await _safeSignOut();
+      final entity = model.toEntity();
+      _isRegistering = false;
+      if (!_registrationEvents.isClosed) {
+        _registrationEvents.add(entity);
+      }
+      return entity;
+    } catch (_) {
+      _isRegistering = false;
+      if (!_registrationEvents.isClosed) {
+        _registrationEvents.add(null);
+      }
       rethrow;
-    } on FirebaseAuthException catch (e) {
-      await _safeSignOut();
-      throw _mapAuthException(e, isSignIn: false);
-    } on FirebaseException catch (e) {
-      await _safeSignOut();
-      throw _mapFirestoreException(e);
     }
   }
 
@@ -235,6 +276,6 @@ class AuthRepositoryImpl implements AuthRepository {
         exception.code == 'deadline-exceeded') {
       return const NetworkFailure('No connection. Try again.');
     }
-    return const AuthFailure('Could not save profile data. Try again.');
+    return const AuthFailure('Could not sync profile data. Try again.');
   }
 }

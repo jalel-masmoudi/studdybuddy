@@ -78,6 +78,72 @@ void main() {
   );
 
   blocTest<NotesCubit, NotesState>(
+    'load emits [loading, failure] when subject is missing',
+    build: () {
+      when(() => getSubject('s1'))
+          .thenThrow(const NotFoundFailure('Subject not found'));
+      return buildCubit();
+    },
+    act: (cubit) => cubit.load('s1'),
+    expect: () => const [
+      NotesState(status: NotesStatus.loading),
+      NotesState(
+        status: NotesStatus.failure,
+        errorMessage: 'Subject not found',
+      ),
+    ],
+    verify: (_) => verifyNever(() => watchNotes(any())),
+  );
+
+  blocTest<NotesCubit, NotesState>(
+    'renameSubject updates subject name on success',
+    build: () {
+      when(() => renameSubject(subjectId: 's1', name: '  Computer Networks  '))
+          .thenAnswer((_) async {});
+      return buildCubit();
+    },
+    seed: () => const NotesState(status: NotesStatus.success, subject: subject),
+    act: (cubit) => cubit.renameSubject('s1', '  Computer Networks  '),
+    expect: () => const [
+      NotesState(
+        status: NotesStatus.success,
+        subject: Subject(
+          id: 's1',
+          name: 'Computer Networks',
+          colorValue: 0xFF3B5BF5,
+        ),
+      ),
+    ],
+  );
+
+  blocTest<NotesCubit, NotesState>(
+    'renameSubject clears stale error and emits actionErrorMessage on failure',
+    build: () {
+      when(() => renameSubject(subjectId: 's1', name: ''))
+          .thenThrow(const ValidationFailure('Subject name is required'));
+      return buildCubit();
+    },
+    seed: () => const NotesState(
+      status: NotesStatus.success,
+      subject: subject,
+      actionErrorMessage: 'Subject name is required',
+    ),
+    act: (cubit) => cubit.renameSubject('s1', ''),
+    expect: () => const [
+      NotesState(
+        status: NotesStatus.success,
+        subject: subject,
+        actionErrorMessage: null,
+      ),
+      NotesState(
+        status: NotesStatus.success,
+        subject: subject,
+        actionErrorMessage: 'Subject name is required',
+      ),
+    ],
+  );
+
+  blocTest<NotesCubit, NotesState>(
     'deleteSubject emits subjectDeleted on success',
     build: () {
       when(() => deleteSubject('s1')).thenAnswer((_) async {});
@@ -90,6 +156,33 @@ void main() {
         status: NotesStatus.success,
         subject: subject,
         subjectDeleted: true,
+      ),
+    ],
+  );
+
+  blocTest<NotesCubit, NotesState>(
+    'deleteSubject clears stale error and emits actionErrorMessage on failure',
+    build: () {
+      when(() => deleteSubject('s1'))
+          .thenThrow(const NetworkFailure('No connection. Try again.'));
+      return buildCubit();
+    },
+    seed: () => const NotesState(
+      status: NotesStatus.success,
+      subject: subject,
+      actionErrorMessage: 'No connection. Try again.',
+    ),
+    act: (cubit) => cubit.deleteSubject('s1'),
+    expect: () => const [
+      NotesState(
+        status: NotesStatus.success,
+        subject: subject,
+        actionErrorMessage: null,
+      ),
+      NotesState(
+        status: NotesStatus.success,
+        subject: subject,
+        actionErrorMessage: 'No connection. Try again.',
       ),
     ],
   );

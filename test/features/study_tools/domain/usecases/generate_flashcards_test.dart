@@ -37,6 +37,24 @@ void main() {
     expect(result, cards);
   });
 
+  test(
+    'throws ValidationFailure when note content is shorter than 200 chars',
+    () async {
+      const shortNote = Note(
+        id: 'n1',
+        subjectId: 's1',
+        title: 'Algorithms',
+        content: 'Too short',
+      );
+
+      await expectLater(
+        () => useCase(shortNote),
+        throwsA(isA<ValidationFailure>()),
+      );
+      verifyZeroInteractions(repository);
+    },
+  );
+
   test('propagates AiFailure when generation fails', () async {
     when(() => repository.generateFlashcards(longNote))
         .thenThrow(const AiFailure("AI couldn't generate this. Try again."));

@@ -5,6 +5,25 @@ import 'package:studybuddy/core/error/failure.dart';
 import 'package:studybuddy/features/study_tools/data/parsers/study_ai_response_parser.dart';
 
 void main() {
+  group('StudyAiResponseParser.parseSummary', () {
+    test('trims valid summary and rejects empty or oversized text', () {
+      expect(
+        StudyAiResponseParser.parseSummary('  - Point 1\n- Point 2  '),
+        '- Point 1\n- Point 2',
+      );
+      expect(
+        () => StudyAiResponseParser.parseSummary('   '),
+        throwsA(isA<AiFailure>()),
+      );
+      expect(
+        () => StudyAiResponseParser.parseSummary(
+          'A' * (StudyAiResponseParser.maxSummaryLength + 1),
+        ),
+        throwsA(isA<AiFailure>()),
+      );
+    });
+  });
+
   group('StudyAiResponseParser.parseQuiz', () {
     test('parses valid JSON into 5 QuizQuestions', () {
       final rawJson = jsonEncode({

@@ -146,6 +146,50 @@ void main() {
   );
 
   blocTest<NoteEditorCubit, NoteEditorState>(
+    'loadNote emits [loading, failure] when GetNote throws NetworkFailure',
+    build: () {
+      when(() => getNote(subjectId: 's1', noteId: 'n1'))
+          .thenThrow(const NetworkFailure('No connection. Try again.'));
+      return buildCubit();
+    },
+    act: (cubit) => cubit.loadNote(subjectId: 's1', noteId: 'n1'),
+    expect: () => const [
+      NoteEditorState(status: NoteEditorStatus.loading),
+      NoteEditorState(
+        status: NoteEditorStatus.failure,
+        errorMessage: 'No connection. Try again.',
+      ),
+    ],
+  );
+
+  blocTest<NoteEditorCubit, NoteEditorState>(
+    'saveNote updates note and emits [saving, saved] when noteId is present',
+    build: () {
+      when(
+        () => updateNote(
+          subjectId: 's1',
+          noteId: 'n1',
+          title: 'TCP/IP v2',
+          content: 'Updated body',
+        ),
+      ).thenAnswer((_) async {});
+      return buildCubit();
+    },
+    seed: () =>
+        const NoteEditorState(status: NoteEditorStatus.ready, note: note),
+    act: (cubit) => cubit.saveNote(
+      subjectId: 's1',
+      noteId: 'n1',
+      title: 'TCP/IP v2',
+      content: 'Updated body',
+    ),
+    expect: () => const [
+      NoteEditorState(status: NoteEditorStatus.saving, note: note),
+      NoteEditorState(status: NoteEditorStatus.saved, note: note),
+    ],
+  );
+
+  blocTest<NoteEditorCubit, NoteEditorState>(
     'deleteNote emits [saving, deleted] on success',
     build: () {
       when(() => deleteNote(subjectId: 's1', noteId: 'n1'))
@@ -158,6 +202,26 @@ void main() {
     expect: () => const [
       NoteEditorState(status: NoteEditorStatus.saving, note: note),
       NoteEditorState(status: NoteEditorStatus.deleted, note: note),
+    ],
+  );
+
+  blocTest<NoteEditorCubit, NoteEditorState>(
+    'deleteNote emits [saving, ready with error] when DeleteNote fails',
+    build: () {
+      when(() => deleteNote(subjectId: 's1', noteId: 'n1'))
+          .thenThrow(const NetworkFailure('No connection. Try again.'));
+      return buildCubit();
+    },
+    seed: () =>
+        const NoteEditorState(status: NoteEditorStatus.ready, note: note),
+    act: (cubit) => cubit.deleteNote(subjectId: 's1', noteId: 'n1'),
+    expect: () => const [
+      NoteEditorState(status: NoteEditorStatus.saving, note: note),
+      NoteEditorState(
+        status: NoteEditorStatus.ready,
+        note: note,
+        actionErrorMessage: 'No connection. Try again.',
+      ),
     ],
   );
 }

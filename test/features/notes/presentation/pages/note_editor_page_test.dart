@@ -101,5 +101,7 @@ void main() {
 
     expect(find.text('Study'), findsOneWidget);
     expect(find.byIcon(Icons.delete_outline_rounded), findsOneWidget);
+    expect(find.text('TCP/IP'), findsOneWidget);
+    expect(find.text('Packets'), findsOneWidget);
   });
 }
